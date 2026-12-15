@@ -24,7 +24,12 @@ Steps, per species:
   5. Mantel test: correlation between the two distance matrices, with a
      permutation p-value (rows/columns of one matrix shuffled together).
 
+FEATURE_SET switches the song space: "librosa" (default, as before) or an
+embedding from birdnet_embed.py ("birdnet", "perch"), compared by cosine
+distance; outputs then go to output/song_vs_geo_<FEATURE_SET>/.
+
 Inputs:  output/genus_clusters/<genus>/features.csv (one or more genera)
+         or output/genus_clusters/<genus>/embeddings_<FEATURE_SET>.csv
 Outputs (in each of the folders above):
   pairs.csv          one row per pair of sites: species, both ids and positions,
                      geo_km, song_dist  (ready for adding a cross-river flag later)
@@ -65,13 +70,17 @@ METHOD = "spearman"           # Mantel correlation: "spearman" (rank) or "pearso
 N_PERM = 999
 SEED = 0
 N_BINS = 8                    # distance bins for the binned means
+FEATURE_SET = "librosa"       # "librosa" (our 11 timing + pitch features, z-scored, Euclidean)
+                              # "birdnet" / "perch": embeddings from birdnet_embed.py, cosine distance
+EMB_METRIC = "cosine"         # distance between embeddings ("cosine" or "euclidean")
 OUT_SUFFIX = ""               # appended to the output folder name, e.g. "_main_features"
                               # -> output/song_vs_geo_main_features/ (keeps earlier runs intact)
 
 _HERE = Path(__file__).resolve().parent
 ROOT = _HERE.parent if (_HERE.parent / "data").exists() else Path.home() / "Desktop" / "Thamno-2026"
 FEAT_DIR = ROOT / "output" / "genus_clusters"
-OUT_DIR = ROOT / "output" / f"song_vs_geo{OUT_SUFFIX}"
+EMBEDDING = FEATURE_SET != "librosa"
+OUT_DIR = ROOT / "output" / f"song_vs_geo{'_' + FEATURE_SET if EMBEDDING else ''}{OUT_SUFFIX}"
 
 # =============================================================================
 
@@ -106,10 +115,13 @@ def mantel(d_song, d_geo, method=METHOD, n_perm=N_PERM, seed=SEED):
 
 def prepare(df, cols):
     """z-scores within the group (species, genus or all), then average per site if UNIT == 'site'."""
-    X = df[cols].astype(float)
+    X = df[cols].astype(float).copy()
     X = X.fillna(X.median())
-    sd = X.std(ddof=0).replace(0, np.nan)
-    Z = ((X - X.mean()) / sd).dropna(axis=1, how="all").fillna(0)
+    if EMBEDDING:                 # embeddings: compared by direction (cosine), no z-scoring
+        Z = X.fillna(0).copy()
+    else:
+        sd = X.std(ddof=0).replace(0, np.nan)
+        Z = ((X - X.mean()) / sd).dropna(axis=1, how="all").fillna(0)
     Z = Z.assign(lat=df.lat.values, lon=df.lon.values, site=df.site.values, id=df.id.astype(str).values)
     if UNIT == "site":
         Z = (Z.groupby("site")
@@ -126,14 +138,16 @@ def load_features():
     if isinstance(GENUS, (list, tuple)):
         genera = list(GENUS)
     elif GENUS.upper() == "ALL":
-        genera = sorted(p.parent.name for p in FEAT_DIR.glob("*/features.csv"))
+        pat = f"*/embeddings_{FEATURE_SET}.csv" if EMBEDDING else "*/features.csv"
+        genera = sorted(p.parent.name for p in FEAT_DIR.glob(pat))
     else:
         genera = [GENUS]
     frames = []
     for g in genera:
-        f = FEAT_DIR / g / "features.csv"
+        f = FEAT_DIR / g / (f"embeddings_{FEATURE_SET}.csv" if EMBEDDING else "features.csv")
         if not f.exists():
-            print(f"  {g}: no features.csv (run genus_song_clusters.py for it); skipped")
+            print(f"  {g}: no {f.name} (run {'birdnet_embed.py' if EMBEDDING else 'genus_song_clusters.py'}"
+                  f" for it); skipped")
             continue
         frames.append(pd.read_csv(f).assign(genus=g))
     if not frames:
@@ -157,7 +171,7 @@ def analyse(df, group_col, cols, out, title):
         if len(Z) < MIN_UNITS:
             continue
         print(f"  {grp}: {len(Z)} {UNIT}s, {len(Z) * (len(Z) - 1) // 2:,} pairs", flush=True)
-        ds = pdist(Z[feats].values)                       # Euclidean song distance
+        ds = pdist(Z[feats].values, metric=EMB_METRIC if EMBEDDING else "euclidean")  # song distance
         dg = haversine_km(Z.lat.values, Z.lon.values)
         keep = dg > 0                                     # same-site pairs (recording mode) carry no distance
         r, p = mantel(ds, dg)
@@ -213,7 +227,8 @@ def analyse(df, group_col, cols, out, title):
     for ax in axes[-1]:
         ax.set_xlabel("Geographic distance (km)", fontsize=8)
     for ax in axes[:, 0]:
-        ax.set_ylabel("Song distance (Euclidean, z-scored)", fontsize=8)
+        ax.set_ylabel(f"Song distance ({EMB_METRIC}, {FEATURE_SET} embedding)" if EMBEDDING
+                      else "Song distance (Euclidean, z-scored)", fontsize=8)
     fig.suptitle(f"{title}: song distance vs geographic distance\n"
                  f"({'Spearman' if METHOD == 'spearman' else 'Pearson'} Mantel, {N_PERM} permutations; "
                  f"grey = pairs, blue = binned mean ± SE)", x=0.01, ha="left", fontsize=10)
@@ -246,15 +261,19 @@ def analyse(df, group_col, cols, out, title):
 
 def main():
     df = load_features()
-    cols = FEATURES + ([c for c in df.columns if c.startswith("mfcc")] if INCLUDE_MFCC else [])
+    if EMBEDDING:
+        cols = [c for c in df.columns if c.startswith("emb_")]
+    else:
+        cols = FEATURES + ([c for c in df.columns if c.startswith("mfcc")] if INCLUDE_MFCC else [])
     missing = [c for c in cols if c not in df.columns]
     if missing:
         print(f"  WARNING: features not in features.csv, skipped: {', '.join(missing)}")
     cols = [c for c in dict.fromkeys(cols) if c in df.columns]
-    print(f"Features used: {', '.join(cols)}")
+    print(f"Features used: {FEATURE_SET} ({len(cols)} dims)" if EMBEDDING else f"Features used: {', '.join(cols)}")
     df["all"] = "All antbirds"
     print(f"{df.genus.nunique()} genera, {df.species.nunique()} species, {len(df)} recordings; "
-          f"{len(cols)} features ({'with' if INCLUDE_MFCC else 'without'} MFCCs); unit = {UNIT}; "
+          f"{len(cols)} {'embedding dims' if EMBEDDING else 'features'}"
+          f"{'' if EMBEDDING else ' (with MFCCs)' if INCLUDE_MFCC else ' (without MFCCs)'}; unit = {UNIT}; "
           f"levels = {', '.join(LEVELS)}")
     if "species" in LEVELS:
         for g, d in df.groupby("genus"):
