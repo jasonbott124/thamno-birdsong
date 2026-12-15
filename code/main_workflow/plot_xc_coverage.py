@@ -25,7 +25,8 @@ NICE = {"songs_AB_no_playback": "usable songs (A/B quality, no playback)",
 RANK_BY = "songs_AB_no_playback"          # or "sites_with_good_song"
 
 _HERE = Path(__file__).resolve().parent
-ROOT = _HERE.parent if (_HERE.parent / "data").exists() else Path.home() / "Desktop" / "Thamno-2026"
+_FOUND = next((p for p in _HERE.parents if (p / "data").exists()), _HERE.parent)   # Thamno-2026/, found from code/ or code/main_workflow/
+ROOT = _FOUND if (_FOUND / "data").exists() else Path.home() / "Desktop" / "Thamno-2026"
 CSV = ROOT / "data" / "xc_metadata" / "species_coverage_amazon.csv"
 OUT = ROOT / "output" / "xc_coverage"
 

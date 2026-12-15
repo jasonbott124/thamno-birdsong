@@ -42,7 +42,8 @@ import pandas as pd
 # Project folder. Uses the folder above this script when the script lives in
 # Thamno-2026\code; otherwise falls back to the Desktop copy. Edit if you move it.
 _HERE = Path(__file__).resolve().parent
-ROOT = _HERE.parent if (_HERE.parent / "data" / "geodata").exists() \
+_FOUND = next((p for p in _HERE.parents if (p / "data").exists()), _HERE.parent)   # Thamno-2026/, found from code/ or code/main_workflow/
+ROOT = _FOUND if (_FOUND / "data" / "geodata").exists() \
     else Path.home() / "Desktop" / "Thamno-2026"
 GEO = ROOT / "data" / "geodata"
 

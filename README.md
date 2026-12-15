@@ -34,7 +34,7 @@ flowchart TD
     D1["song_vs_geo_distance.py<br/>H1: Mantel tests"]
     D2["river_bank_test.py<br/>H3: cross-river jump"]
   end
-  subgraph E["E. Resistance and hierarchical models (keitt_2026-12-14/)"]
+  subgraph E["E. Resistance and hierarchical models (rnh_models/)"]
     E1["01 song distances"] --> E2["02 resistance raster"] --> E3["03 resistance distance"]
     E3 --> E4["04 per-species MRM (H1, H2)"] --> E5["05 brms hierarchical models"]
     E4 --> E6["06 Tapajós checks (H3)"] --> E7["07 figures, 08 report numbers, 09 compare runs"]
@@ -60,19 +60,19 @@ flowchart TD
 | B. Recordings and banks | Xeno-canto metadata, recordings assigned to a bank of one of 19 focal rivers, "testable" species–river pairs, Macaulay request lists | `xc_pull_metadata.py`, `plot_xc_coverage.py`, `xc_banks_map.py`, `gbif_pull_metadata.py`, `combined_banks.py`, `plot_archives_map.py` |
 | C. Song features | Audio, 24 librosa features per recording, BirdNET embeddings, feature diagnostics | `genus_song_clusters.py`, `birdnet_embed.py`, `feature_quality.py` |
 | D. Song vs distance and rivers | H1 Mantel tests per species/genus/pooled; H3 cross-river test on one river | `song_vs_geo_distance.py`, `river_bank_test.py` |
-| E. Resistance and hierarchical models | Resistance raster and resistance distances, per-species MRM (H1, H2), brms hierarchical models, Tapajós robustness checks, figures and report numbers | `keitt_2026-12-14/01`–`09` |
+| E. Resistance and hierarchical models | Resistance raster and resistance distances, per-species MRM (H1, H2), brms hierarchical models, Tapajós robustness checks, figures and report numbers | `rnh_models/01`–`09` |
 
 ## Folder layout
 
 ```
 Thamno-2026/
-  code/                    this repo's scripts (stages A-D)
-  code/keitt_2026-12-14/   stage E (resistance distance and hierarchical models)
+  code/main_workflow/   stages A-D: rivers, recordings and banks, song features, song vs distance and rivers
+  code/rnh_models/      stage E: resistance distance and hierarchical (brms) models
   data/      geodata/ (SWORD, GRWL, HydroSHEDS), xc_metadata/, other_metadata/, audio/   (not in git)
   output/    figures and tables written by the scripts                                 (not in git)
 ```
 
-Each script finds `Thamno-2026/` by itself. It uses the folder above `code/` if `data/` is there, and `~/Desktop/Thamno-2026` otherwise. Settings are capital-letter constants at the top of each file. The stage E scripts also read `THAMNO_ROOT` and `THAMNO_OUT` (output folder, default `output/run_2026-12-14`).
+Each script finds `Thamno-2026/` by itself. It uses the nearest folder above the script that contains `data/`, and `~/Desktop/Thamno-2026` otherwise. Settings are capital-letter constants at the top of each file. The stage E scripts also read `THAMNO_ROOT` and `THAMNO_OUT` (output folder, default `output/run_2026-12-14`).
 
 ## Setup
 
@@ -82,11 +82,11 @@ conda activate antbird
 pip install birdnet            # BirdNET 2.4, for birdnet_embed.py
 ```
 
-Stage E's `05_brms_models.R` needs R with `brms` and `data.table` (on Windows, R from CRAN plus the matching Rtools). See `code/keitt_2026-12-14/HOW_TO_RUN_ON_PC.md`; `run_pc.bat` runs all of stage E in order and skips step 05 if R is missing.
+Stage E's `05_brms_models.R` needs R with `brms` and `data.table` (on Windows, R from CRAN plus the matching Rtools). See `code/rnh_models/HOW_TO_RUN_ON_PC.md`; `run_pc.bat` runs all of stage E in order and skips step 05 if R is missing.
 
 You need a Xeno-canto API key. Set `XENO_CANTO_API_KEY` in your environment, or put the line `XENO_CANTO_API_KEY=yourkey` in `Thamno-2026/.env`. Don't commit the key.
 
-## Scripts, stages A-D (run in this order)
+## Scripts in `code/main_workflow/`, stages A-D (run in this order)
 
 | # | Script | What it does | Writes |
 |---|---|---|---|
@@ -105,7 +105,7 @@ You need a Xeno-canto API key. Set `XENO_CANTO_API_KEY` in your environment, or 
 
 Scripts 6–8 and 12 import `xc_banks_map.py`, so its settings (`STRICT_SONG`, `FOCAL_RIVERS`, thresholds) carry through to them.
 
-## Scripts, stage E (`code/keitt_2026-12-14/`, run in this order)
+## Scripts in `code/rnh_models/`, stage E (run in this order)
 
 | # | Script | What it does |
 |---|---|---|

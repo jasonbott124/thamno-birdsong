@@ -51,7 +51,8 @@ FLAG = dict(missing=0.20, degenerate=0.20, outliers=0.05, species_signal=0.10,
             site_noise=0.70, artefact_rho=0.30)
 
 _HERE = Path(__file__).resolve().parent
-ROOT = _HERE.parent if (_HERE.parent / "data").exists() else Path.home() / "Desktop" / "Thamno-2026"
+_FOUND = next((p for p in _HERE.parents if (p / "data").exists()), _HERE.parent)   # Thamno-2026/, found from code/ or code/main_workflow/
+ROOT = _FOUND if (_FOUND / "data").exists() else Path.home() / "Desktop" / "Thamno-2026"
 FEAT_DIR = ROOT / "output" / "genus_clusters"
 XC_CSV = ROOT / "data" / "xc_metadata" / "thamnophilidae_amazon.csv"
 OUT = ROOT / "output" / "feature_quality"

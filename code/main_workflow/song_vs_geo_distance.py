@@ -77,7 +77,8 @@ OUT_SUFFIX = ""               # appended to the output folder name, e.g. "_main_
                               # -> output/song_vs_geo_main_features/ (keeps earlier runs intact)
 
 _HERE = Path(__file__).resolve().parent
-ROOT = _HERE.parent if (_HERE.parent / "data").exists() else Path.home() / "Desktop" / "Thamno-2026"
+_FOUND = next((p for p in _HERE.parents if (p / "data").exists()), _HERE.parent)   # Thamno-2026/, found from code/ or code/main_workflow/
+ROOT = _FOUND if (_FOUND / "data").exists() else Path.home() / "Desktop" / "Thamno-2026"
 FEAT_DIR = ROOT / "output" / "genus_clusters"
 EMBEDDING = FEATURE_SET != "librosa"
 OUT_DIR = ROOT / "output" / f"song_vs_geo{'_' + FEATURE_SET if EMBEDDING else ''}{OUT_SUFFIX}"
