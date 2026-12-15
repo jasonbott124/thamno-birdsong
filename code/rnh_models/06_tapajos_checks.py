@@ -37,7 +37,7 @@ OUT = Path(os.environ.get("THAMNO_OUT", ROOT / "output" / "run_2026-12-14"))
 
 if (OUT / "CLOUD_RUN.txt").exists():   # never write into the cloud run's folder
     raise SystemExit(f"{OUT} holds the 2026-12-14 cloud run (CLOUD_RUN.txt). Set THAMNO_OUT to a new folder.")
-CODE = Path(os.environ.get("THAMNO_CODE", ROOT / "code"))   # folder holding river_bank_test.py
+CODE = Path(os.environ.get("THAMNO_CODE", ROOT / "code" / "main_workflow"))   # folder holding river_bank_test.py
 RIVER = "Tapajós"
 
 

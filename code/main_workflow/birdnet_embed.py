@@ -52,7 +52,8 @@ N_WORKERS = 2              # parallel model workers; lower it if memory is tight
 SKIP_DONE = True           # skip genera whose embeddings file already exists
 
 _HERE = Path(__file__).resolve().parent
-ROOT = _HERE.parent if (_HERE.parent / "data").exists() else Path.home() / "Desktop" / "Thamno-2026"
+_FOUND = next((p for p in _HERE.parents if (p / "data").exists()), _HERE.parent)   # Thamno-2026/, found from code/ or code/main_workflow/
+ROOT = _FOUND if (_FOUND / "data").exists() else Path.home() / "Desktop" / "Thamno-2026"
 FEAT_DIR = ROOT / "output" / "genus_clusters"
 AUDIO_DIR = ROOT / "data" / "audio"
 

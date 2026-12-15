@@ -31,7 +31,8 @@ import requests
 # SETTINGS
 # =============================================================================
 _HERE = Path(__file__).resolve().parent
-ROOT = _HERE.parent if (_HERE.parent / "data").exists() \
+_FOUND = next((p for p in _HERE.parents if (p / "data").exists()), _HERE.parent)   # Thamno-2026/, found from code/ or code/main_workflow/
+ROOT = _FOUND if (_FOUND / "data").exists() \
     else Path.home() / "Desktop" / "Thamno-2026"
 OUT = ROOT / "data" / "xc_metadata"
 
