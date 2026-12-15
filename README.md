@@ -140,3 +140,7 @@ Scripts 6–8 and 12 import `xc_banks_map.py`, so its settings (`STRICT_SONG`, `
 - FNJV, Unicamp: https://www2.ib.unicamp.br/fnjv/ (metadata via GBIF)
 - SWORD v17c (Altenau et al. 2021); GRWL (Allen & Pavelsky 2018); HydroSHEDS (Lehner et al. 2008)
 - BirdNET 2.4 (Kahl et al. 2021)
+
+## AI use statement
+
+Claude (Anthropic) was used to help build and organize this repository. AI assistance helped me write, debug and annotate the analysis code, organize the scripts into the `main_workflow/` and `rnh_models/` folders, manage commits and pull requests, and draft this README and the other documentation (run order, pipeline diagram, setup notes). The research questions, hypotheses, analysis choices and interpretation of results are my own, and I reviewed the code and documentation before committing it.
