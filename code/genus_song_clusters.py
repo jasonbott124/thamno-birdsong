@@ -38,6 +38,9 @@ import requests
 # SETTINGS
 # =============================================================================
 GENUS = "ALL"                # one genus, a list (["Hypocnemis", "Myrmoborus"]) or "ALL"
+FEATURE_SET = "librosa"      # "librosa": download audio, measure our features, cluster (as before)
+                             # "birdnet"/"perch": cluster the embeddings from birdnet_embed.py instead
+                             # (no downloads; outputs in output/genus_clusters/<genus>/<FEATURE_SET>/)
 SKIP_DONE = True             # in a list/ALL run, skip genera that already have features.csv
 MIN_PER_SPECIES = 20         # species with fewer usable songs are left out
 MAX_PER_SPECIES = 40         # cap per species so common species don't dominate
@@ -304,7 +307,37 @@ def figures(feat, P, labels, scores, n_sp):
     plt.close(fig)
 
 
+def main_embeddings():
+    """Cluster embeddings (FEATURE_SET != 'librosa'); same figures and scores, own subfolder."""
+    global OUT
+    src = OUT / f"embeddings_{FEATURE_SET}.csv"
+    if not src.exists():
+        log(f"{GENUS}: no {src.name}; run birdnet_embed.py first. Skipped.")
+        return
+    e = pd.read_csv(src)
+    keep = ["id", "species", "lat", "lon", "site"] + [c for c in e.columns if c.startswith("emb_")]
+    feat = e[keep]
+    feat = feat[feat.species.map(feat.species.value_counts()) >= 5].reset_index(drop=True)
+    OUT = OUT / FEATURE_SET
+    OUT.mkdir(parents=True, exist_ok=True)
+    log(f"{GENUS}: {len(feat)} recordings, {feat.species.nunique()} species, {FEATURE_SET} embeddings")
+    if feat.species.nunique() < 2 or len(feat) < 10:
+        log("Fewer than 2 species: clustering skipped.")
+        return
+    P, pca, labels, scores, n_sp = cluster(feat)
+    scores.round(3).to_csv(OUT / "scores.csv", index=False)
+    cl = feat[["id", "species", "lat", "lon"]].copy()
+    for k, lab in labels.items():
+        cl[f"k{k}"] = lab
+    cl.to_csv(OUT / "clusters.csv", index=False)
+    figures(feat, P, labels, scores, n_sp)
+    print(scores.round(3).to_string(index=False))
+    log(f"Done. Outputs in {OUT}")
+
+
 def main():
+    if FEATURE_SET != "librosa":
+        return main_embeddings()
     OUT.mkdir(parents=True, exist_ok=True)
     rec = pick_recordings()
     if rec.empty:
@@ -349,8 +382,9 @@ if __name__ == "__main__":
         log(f"{len(todo)} genera to run: {', '.join(todo)}")
     for n, g in enumerate(todo, 1):
         set_genus(g)
-        if batch and SKIP_DONE and (OUT / "features.csv").exists():
-            log(f"[{n}/{len(todo)}] {g}: features.csv exists, skipped (SKIP_DONE)")
+        done = (OUT / FEATURE_SET / "scores.csv") if FEATURE_SET != "librosa" else (OUT / "features.csv")
+        if batch and SKIP_DONE and done.exists():
+            log(f"[{n}/{len(todo)}] {g}: {done.name} exists, skipped (SKIP_DONE)")
             continue
         if batch:
             log(f"[{n}/{len(todo)}] {g}")

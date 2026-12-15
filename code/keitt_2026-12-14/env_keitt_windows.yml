@@ -1,0 +1,15 @@
+# Python environment for the Keitt analysis on Windows (conda-forge).
+# conda env create -f env_keitt_windows.yml
+# R + brms are installed separately (CRAN R + Rtools), see HOW_TO_RUN_ON_PC.md.
+name: antbird-keitt
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - numpy
+  - pandas
+  - scipy
+  - geopandas
+  - pyogrio
+  - rasterio
+  - matplotlib

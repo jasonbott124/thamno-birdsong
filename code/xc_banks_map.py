@@ -28,6 +28,8 @@ Inputs (made by earlier scripts):
 
 Outputs: output/xc_banks/
   rivers_traced.png / .csv        check map and table of the focal rivers
+  recording_banks.csv             every recording near a focal river: river, side, bank,
+                                  distance to river, local width (for river_bank_test.py)
   songs_per_species_per_bank.csv  species x river x bank
   testable_rivers_per_species.csv species x river where BOTH banks have data
   species_summary.csv             per species: number of testable rivers
@@ -292,6 +294,16 @@ def assign_banks(rec, rv, g):
 # -----------------------------------------------------------------------------
 # 3. Tables
 # -----------------------------------------------------------------------------
+def save_recording_banks(rec, banks):
+    """One row per recording x river it was assigned to (used by river_bank_test.py)."""
+    cols = ["id", "species", "lat", "lon", "site", "usable", "type", "q"]
+    b = banks.merge(pd.DataFrame(rec[[c for c in cols if c in rec.columns]]),
+                    left_on="rec_index", right_index=True).drop(columns="rec_index")
+    b.to_csv(OUT / "recording_banks.csv", index=False)
+    log(f"  recording_banks.csv: {len(b):,} recording x river rows")
+    return b
+
+
 def tables(rec, banks, rv):
     b = banks.merge(rec[["species", "site", "usable"]], left_on="rec_index", right_index=True)
     per = (b.groupby(["species", "river", "side", "bank"])
@@ -452,6 +464,7 @@ def main():
 
     log("Assigning banks")
     banks = assign_banks(rec, rv, reaches)
+    save_recording_banks(rec, banks)
     per, w, summ = tables(rec, banks, rv)
 
     cov = pd.read_csv(COVERAGE_CSV)
